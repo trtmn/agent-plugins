@@ -54,6 +54,19 @@ test('every <plugin-root> path in a doc resolves', () => {
 	assert.deepEqual(problems, [], `unresolvable plugin paths:\n${problems.join('\n')}`);
 });
 
+test('every <skill-dir> path in a doc resolves', () => {
+	const problems = [];
+
+	for (const file of markdownFiles()) {
+		for (const match of read(file).matchAll(/<skill-dir>([^\s`"'()]+)/g)) {
+			const target = join(PLUGIN_ROOT, 'skills', 'wp-theme-orchestra', match[1].replace(/[.,;:]+$/, ''));
+			if (!existsSync(target)) problems.push(`${file}: ${match[1]}`);
+		}
+	}
+
+	assert.deepEqual(problems, [], `unresolvable skill paths:\n${problems.join('\n')}`);
+});
+
 test('every agent named in a doc exists in agents/', () => {
 	const problems = [];
 

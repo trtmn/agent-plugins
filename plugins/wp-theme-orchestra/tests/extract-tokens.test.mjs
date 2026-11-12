@@ -96,6 +96,8 @@ test('extract-tokens writes a score and screenshots for a local page', { timeout
 
 	const sectionMap = readFileSync(join(out, 'section-map.md'), 'utf8');
 	assert.match(sectionMap, /A headline/);
+	// Captured page text reaches agents, so the file must say what it is.
+	assert.match(sectionMap, /untrusted data/i);
 
 	const inventory = readFileSync(join(out, 'component-inventory.md'), 'utf8');
 	assert.match(inventory, /button/i);

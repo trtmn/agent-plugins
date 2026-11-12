@@ -24,6 +24,7 @@ import { join, resolve } from 'node:path';
 import { buildScore } from './lib/score.mjs';
 import { PROPERTY_MAP, ELEMENT_SELECTOR } from './lib/props.mjs';
 import { mergeHarInto } from './lib/har.mjs';
+import { captureText, UNTRUSTED_BANNER } from './lib/untrusted.mjs';
 
 const AB_TIMEOUT_MS = 90_000;
 
@@ -210,13 +211,25 @@ function viewportName(width) {
 }
 
 function renderSectionMap(censusByViewport, url) {
-	const lines = [`# Section map`, '', `Extracted from ${url}`, ''];
+	const lines = [
+		`# Section map`,
+		'',
+		UNTRUSTED_BANNER,
+		'',
+		`Extracted from ${captureText(url, 300)}`,
+		'',
+	];
 
 	for (const [name, census] of Object.entries(censusByViewport)) {
 		lines.push(`## ${name} (${census.viewport.w}px)`, '');
 		(census.sections || []).forEach((section, i) => {
-			const label = section.heading ? ` — "${section.heading}"` : '';
-			lines.push(`${i + 1}. \`${section.tag}\` ${section.h}px tall, background \`${section.background}\`${label}`);
+			// Every value here comes from the page, so it is JSON-encoded and
+			// flattened: a heading cannot break out of its line or forge one.
+			const heading = captureText(section.heading, 120);
+			const label = heading ? ` — ${JSON.stringify(heading)}` : '';
+			const background = captureText(section.background, 60);
+			const tag = captureText(section.tag, 20);
+			lines.push(`${i + 1}. \`${tag}\` ${Number(section.h) || 0}px tall, background ${JSON.stringify(background)}${label}`);
 		});
 		lines.push('');
 	}
@@ -246,7 +259,7 @@ function renderComponentInventory(elements) {
 	// Same columns the analyst is asked to extend, so this file is a starting
 	// point rather than something to discard. Only the default variant can be
 	// observed from a static census; hover and focus states are not visible.
-	const rows = ['# Component inventory', '', '| Component | Variants | Realised as |', '|---|---|---|'];
+	const rows = ['# Component inventory', '', UNTRUSTED_BANNER, '', '| Component | Variants | Realised as |', '|---|---|---|'];
 	for (const [name, count] of groups) {
 		rows.push(`| ${name} | default (×${count}) | ${target[name] || (name.startsWith('heading') ? '`core/heading`' : 'pattern')} |`);
 	}

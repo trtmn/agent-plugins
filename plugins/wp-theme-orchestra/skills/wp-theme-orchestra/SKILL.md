@@ -30,6 +30,10 @@ Six movements:
 | V | **Rehearse** — validate, screenshot, review, fix | `wp-orchestra-auditor` + `wp-orchestra-review-a11y` + `wp-orchestra-review-standards` |
 | VI | **Perform** — report, preview, handoff | you |
 
+## Paths
+
+`<skill-dir>` below means the directory this `SKILL.md` lives in. Use it rather than `$CLAUDE_PLUGIN_ROOT`: that variable is set for a plugin-provided skill but **not** for the same skill symlinked into `~/.claude/skills` for local development, and a hard dependency on it breaks the second install path silently.
+
 ## Modes
 
 Pick the mode from the request; ask only when genuinely ambiguous.
@@ -56,7 +60,7 @@ Then run the toolchain check before anything else.
 ## Step 1 — Toolchain check
 
 ```bash
-${CLAUDE_PLUGIN_ROOT}/skills/wp-theme-orchestra/scripts/check-deps.sh
+<skill-dir>/scripts/check-deps.sh
 ```
 
 It prints JSON to stdout and names every missing tool. Report missing tools to the user plainly; do not start a build that will fail halfway. `agent-browser`, `node`, `php`, and `wp` are required to verify anything; `docker` is required only for local preview.
@@ -106,7 +110,7 @@ Its sequence and gate table live in `agents/wp-orchestra-conductor.md`. Do not d
 Do not take the conductor's word for it. A subagent's report is a claim; the validator is evidence.
 
 ```bash
-${CLAUDE_PLUGIN_ROOT}/skills/wp-theme-orchestra/scripts/validate-theme.mjs <theme-path>
+<skill-dir>/scripts/validate-theme.mjs <theme-path>
 ```
 
 If captures exist, look at the screenshots yourself. If your result disagrees with the conductor's report, that disagreement is itself a finding — say so rather than picking the one you prefer.
