@@ -124,6 +124,11 @@
       "description": "Use this skill whenever the user is creating, editing, maintaining, or debugging a custom WordPress theme. Trigger for any of the following: building a theme from scratch, modifying theme templates (header.php, footer.php, single.php, page.php, etc.), working with functions.php, registering hooks or filters, styling with theme CSS or theme.json, adding Gutenberg block support, customizing block styles, optimizing theme performance, or reviewing theme security. Also trigger when the user mentions template hierarchy, child themes, enqueuing scripts/styles, custom post types in a theme context, WordPress loop, or WP_Query customizations. If in doubt and WordPress theming is involved, use this skill."
     },
     {
+      "name": "wp-theme-orchestra",
+      "source": "./plugins/wp-theme-orchestra",
+      "description": "Design and build a complete WordPress block theme from a reference — a live site, screenshots, a brand guide, or a written brief — using an orchestrated agent pipeline (conductor + section agents) that extracts a design system, writes theme.json, templates, patterns and custom blocks, then verifies the result against the reference with screenshots. Use whenever the user wants to create, generate, scaffold, restyle, or replicate a WordPress theme or block theme; mentions theme.json, FSE, Gutenberg blocks in a theme, block patterns, template parts, or style variations; wants to 'mimic', 'match', 'clone the style of', or 'make it look like' a website; or asks to turn a design, mockup, or brand document into a WordPress theme. If in doubt and WordPress theming or block theme generation is involved, use this skill."
+    },
+    {
       "name": "youtube-data-api",
       "source": "./plugins/youtube-data-api",
       "description": "Query and manage YouTube channels, videos, playlists, and analytics using the YouTube Data API v3. Use this skill whenever the user mentions YouTube, their channel, video stats, subscriber counts, upload lists, playlists, video views, search results, or anything related to YouTube data. Trigger on phrases like 'check my YouTube', 'how are my videos doing', 'list my uploads', 'YouTube stats', 'video views', 'subscriber count', 'search YouTube for', 'my channel', or any reference to YouTube content management and analytics."

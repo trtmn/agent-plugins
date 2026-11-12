@@ -1,0 +1,5 @@
+{
+  "name": "wp-theme-orchestra",
+  "version": "1.0.0",
+  "description": "Design and build a complete WordPress block theme from a reference — a live site, screenshots, a brand guide, or a written brief — using an orchestrated agent pipeline (conductor + section agents) that extracts a design system, writes theme.json, templates, patterns and custom blocks, then verifies the result against the reference with screenshots. Use whenever the user wants to create, generate, scaffold, restyle, or replicate a WordPress theme or block theme; mentions theme.json, FSE, Gutenberg blocks in a theme, block patterns, template parts, or style variations; wants to 'mimic', 'match', 'clone the style of', or 'make it look like' a website; or asks to turn a design, mockup, or brand document into a WordPress theme. If in doubt and WordPress theming or block theme generation is involved, use this skill."
+}
