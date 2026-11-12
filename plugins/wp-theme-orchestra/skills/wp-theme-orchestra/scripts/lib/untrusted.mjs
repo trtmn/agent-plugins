@@ -47,6 +47,18 @@ export function markdownSafe(value) {
 	return String(value ?? '').replace(/[`<>[\]\\]/g, (character) => replacements[character]);
 }
 
+/**
+ * Make a value safe to place inside a single-backtick code span.
+ *
+ * Backslash escaping does not work here: in CommonMark, `` `a\`b` `` still
+ * terminates at the second backtick, because code spans have no escape
+ * sequences. The only reliable rule is that no backtick reaches a code-span
+ * context. These values are CSS strings, where a backtick is never legitimate.
+ */
+export function codeSpanSafe(value) {
+	return String(value ?? '').replace(/`/g, '');
+}
+
 /** A tag name, or `element` if the value is not one. */
 export function safeTag(value) {
 	const tag = String(value ?? '')

@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 import { buildScore } from './lib/score.mjs';
 import { PROPERTY_MAP, ELEMENT_SELECTOR } from './lib/props.mjs';
 import { mergeHarInto } from './lib/har.mjs';
-import { captureText, markdownSafe, safeTag, UNTRUSTED_BANNER } from './lib/untrusted.mjs';
+import { captureText, codeSpanSafe, markdownSafe, safeTag, UNTRUSTED_BANNER } from './lib/untrusted.mjs';
 
 const AB_TIMEOUT_MS = 90_000;
 
@@ -229,7 +229,9 @@ function renderSectionMap(censusByViewport, url) {
 			// sanitiser. The tag must also be a real element name.
 			const heading = markdownSafe(captureText(section.heading, 120));
 			const label = heading ? ` — "${heading}"` : '';
-			const background = markdownSafe(captureText(section.background, 60));
+			// Inside backticks, so it must carry no backtick of its own —
+			// backslash escaping does not apply inside a code span.
+			const background = codeSpanSafe(captureText(section.background, 60));
 			const tag = safeTag(section.tag);
 			lines.push(`${i + 1}. \`${tag}\` ${Number(section.h) || 0}px tall, background \`${background}\`${label}`);
 		});
