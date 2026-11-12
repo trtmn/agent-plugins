@@ -24,3 +24,33 @@ export function captureText(value, maxLength = 120) {
 
 	return text.length > maxLength ? `${text.slice(0, Math.max(0, maxLength - 1))}…` : text;
 }
+
+/**
+ * Escape captured text for a Markdown context.
+ *
+ * `JSON.stringify` is not a Markdown sanitiser: it quotes for JSON and leaves
+ * `<`, backticks and link brackets intact. These files are read by agents and
+ * may be previewed in an editor that renders Markdown, so raw HTML in a page
+ * heading would execute there. Backticks and brackets would break out of the
+ * surrounding inline code or fabricate a link.
+ */
+export function markdownSafe(value) {
+	const replacements = {
+		'`': '\\`',
+		'<': '&lt;',
+		'>': '&gt;',
+		'[': '\\[',
+		']': '\\]',
+		'\\': '\\\\',
+	};
+
+	return String(value ?? '').replace(/[`<>[\]\\]/g, (character) => replacements[character]);
+}
+
+/** A tag name, or `element` if the value is not one. */
+export function safeTag(value) {
+	const tag = String(value ?? '')
+		.trim()
+		.toLowerCase();
+	return /^[a-z][a-z0-9-]*$/.test(tag) ? tag : 'element';
+}

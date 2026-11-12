@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 import { buildScore } from './lib/score.mjs';
 import { PROPERTY_MAP, ELEMENT_SELECTOR } from './lib/props.mjs';
 import { mergeHarInto } from './lib/har.mjs';
-import { captureText, UNTRUSTED_BANNER } from './lib/untrusted.mjs';
+import { captureText, markdownSafe, safeTag, UNTRUSTED_BANNER } from './lib/untrusted.mjs';
 
 const AB_TIMEOUT_MS = 90_000;
 
@@ -223,13 +223,15 @@ function renderSectionMap(censusByViewport, url) {
 	for (const [name, census] of Object.entries(censusByViewport)) {
 		lines.push(`## ${name} (${census.viewport.w}px)`, '');
 		(census.sections || []).forEach((section, i) => {
-			// Every value here comes from the page, so it is JSON-encoded and
-			// flattened: a heading cannot break out of its line or forge one.
-			const heading = captureText(section.heading, 120);
-			const label = heading ? ` — ${JSON.stringify(heading)}` : '';
-			const background = captureText(section.background, 60);
-			const tag = captureText(section.tag, 20);
-			lines.push(`${i + 1}. \`${tag}\` ${Number(section.h) || 0}px tall, background ${JSON.stringify(background)}${label}`);
+			// Every value here comes from the page. Flatten it to one line, then
+			// escape for Markdown — JSON.stringify quotes for JSON and leaves
+			// `<`, backticks and brackets intact, which is not a Markdown
+			// sanitiser. The tag must also be a real element name.
+			const heading = markdownSafe(captureText(section.heading, 120));
+			const label = heading ? ` — "${heading}"` : '';
+			const background = markdownSafe(captureText(section.background, 60));
+			const tag = safeTag(section.tag);
+			lines.push(`${i + 1}. \`${tag}\` ${Number(section.h) || 0}px tall, background \`${background}\`${label}`);
 		});
 		lines.push('');
 	}
