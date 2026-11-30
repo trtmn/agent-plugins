@@ -5,13 +5,14 @@ allowed-tools:
   - Read
   - Write
   - Edit
-  - Bash(wp *:*)
 ---
 
 # Custom WordPress Theme Skill
 
 A comprehensive guide for creating and maintaining custom WordPress themes at an intermediate level,
 covering theme structure, PHP hooks & template tags, CSS/Gutenberg, and performance & security.
+
+> **WP-CLI note:** this skill pre-approves no shell commands. Any `wp` command (and anything against a production or remote site, e.g. `--ssh` or an `@alias`) needs explicit user confirmation before it runs.
 
 -----
 
