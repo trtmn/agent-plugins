@@ -1,6 +1,8 @@
 #!/bin/bash
 # Validates a Tailscale policy file against the API (no changes applied)
-# Usage: TS_API_KEY=tskey-api-xxx TS_TAILNET=example.com ./validate-policy.sh [policy.hujson]
+# Usage: export TS_API_KEY and TS_TAILNET from your secret manager (e.g. `op run --env-file=<file> --`);
+#        never type the key inline (it lands in shell history).
+#        ./validate-policy.sh [policy.hujson]
 
 set -e
 

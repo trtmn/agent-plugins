@@ -26,7 +26,7 @@ When a user asks about Tailscale policy/ACL work, figure out what they need:
 - **Writing or editing rules** → delegate to the `tailscale-policy-writer` agent (background)
 - **Reviewing a policy for security issues** → delegate to the `tailscale-policy-reviewer` agent (background)
 - **Setting up GitOps / GitHub Actions** → delegate to the `tailscale-gitops-setup` agent (background)
-- **Using the API directly / scripting** → `references/api-reference.md`; bundled scripts in `scripts/` (`validate-policy.sh`, `apply-policy.sh`, `get-policy.sh`)
+- **Using the API directly / scripting** → `references/api-reference.md`; bundled scripts in `scripts/` (`validate-policy.sh`, `apply-policy.sh`, `get-policy.sh`). **`apply-policy.sh` pushes the live ACLs to the tailnet:** never run it without first running `validate-policy.sh`, showing the user the diff against the current policy (`get-policy.sh` output vs. the file to apply) and what will change, and getting their explicit confirmation. Read `TS_API_KEY` from the environment or a secret manager; never ask the user to paste it inline.
 - **Debugging why something isn't allowed** → check the `tests` block section below and the ACL rule syntax
 - **Full policy file schema** → `references/policy-file-reference.md`
 

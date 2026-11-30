@@ -13,18 +13,24 @@ https://api.tailscale.com/api/v2
 ### API key
 
 ```bash
-curl -u "tskey-api-xxxxx:" \
+# TS_API_KEY comes from the environment (never type the key inline: it lands in shell history).
+# e.g. op run --env-file=<env-file-with-op-references> -- ./get-policy.sh
+curl -u "${TS_API_KEY}:" \
   https://api.tailscale.com/api/v2/tailnet/-/acl
 ```
 
 The colon means empty password (HTTP Basic Auth). API keys max out at 90 days.
 
+All examples below read `TS_API_KEY` / `TS_TAILNET` from the environment. Load them with your secret manager (for example 1Password `op run --env-file=<file of op:// references> -- <command>`) rather than typing `TS_API_KEY=tskey-...` on the command line. To also keep the key out of `ps` output, pass it via stdin config: `printf 'user = "%s:"\n' "$TS_API_KEY" | curl -K - <url>`.
+
 ### OAuth client credentials
 
 ```bash
 # Step 1: Exchange credentials for a short-lived token (valid 1 hour)
-TOKEN=$(curl -s \
-  -d "client_id=tskey-client-xxxxx&client_secret=tskey-secret-xxxxx&grant_type=client_credentials" \
+# TS_OAUTH_ID / TS_OAUTH_SECRET come from the environment (e.g. via `op run`); the body goes via stdin
+TOKEN=$(printf 'client_id=%s&client_secret=%s&grant_type=client_credentials' \
+    "$TS_OAUTH_ID" "$TS_OAUTH_SECRET" | \
+  curl -s -d @- \
   https://api.tailscale.com/api/v2/oauth/token | jq -r .access_token)
 
 # Step 2: Use as a Bearer token
@@ -48,12 +54,12 @@ You can use `-` as a shorthand for your default tailnet:
 
 ```bash
 # Returns HuJSON (with comments preserved)
-curl -u "tskey-api-xxxxx:" \
+curl -u "${TS_API_KEY}:" \
   -H "Accept: application/hujson" \
   https://api.tailscale.com/api/v2/tailnet/-/acl
 
 # Returns standard JSON
-curl -u "tskey-api-xxxxx:" \
+curl -u "${TS_API_KEY}:" \
   -H "Accept: application/json" \
   https://api.tailscale.com/api/v2/tailnet/-/acl
 ```
@@ -67,7 +73,7 @@ The response includes an **ETag header** — save this for safe updates.
 ```bash
 # Replace entire policy file
 curl -X POST \
-  -u "tskey-api-xxxxx:" \
+  -u "${TS_API_KEY}:" \
   -H "Content-Type: application/hujson" \
   --data-binary "@policy.hujson" \
   https://api.tailscale.com/api/v2/tailnet/-/acl
@@ -77,14 +83,14 @@ curl -X POST \
 
 ```bash
 # First get the current ETag
-ETAG=$(curl -si -u "tskey-api-xxxxx:" \
+ETAG=$(curl -si -u "${TS_API_KEY}:" \
   -H "Accept: application/hujson" \
   https://api.tailscale.com/api/v2/tailnet/-/acl | \
   grep -i "^etag:" | awk '{print $2}' | tr -d '\r')
 
 # Then update, passing the ETag — returns HTTP 412 if someone else modified first
 curl -X POST \
-  -u "tskey-api-xxxxx:" \
+  -u "${TS_API_KEY}:" \
   -H "Content-Type: application/hujson" \
   -H "If-Match: ${ETAG}" \
   --data-binary "@policy.hujson" \
@@ -99,7 +105,7 @@ The validate endpoint tests syntax and runs your `tests` block without modifying
 
 ```bash
 RESULT=$(curl -s \
-  -u "tskey-api-xxxxx:" \
+  -u "${TS_API_KEY}:" \
   -H "Content-Type: application/hujson" \
   --data-binary "@policy.hujson" \
   https://api.tailscale.com/api/v2/tailnet/-/acl/validate)
@@ -122,7 +128,9 @@ Returns `{}` on success, or a JSON error message on failure.
 ```bash
 #!/bin/bash
 # Validates a policy file against the Tailscale API
-# Usage: TS_API_KEY=tskey-api-xxx TS_TAILNET=example.com ./validate-policy.sh policy.hujson
+# Usage: export TS_API_KEY and TS_TAILNET from your secret manager (e.g. `op run --env-file=<file> --`);
+#        never type the key inline (it lands in shell history).
+#        ./validate-policy.sh policy.hujson
 
 set -e
 
@@ -167,7 +175,9 @@ fi
 ```bash
 #!/bin/bash
 # Applies a policy file to Tailscale (validates first, then applies)
-# Usage: TS_API_KEY=tskey-api-xxx TS_TAILNET=example.com ./apply-policy.sh policy.hujson
+# Usage: export TS_API_KEY and TS_TAILNET from your secret manager (e.g. `op run --env-file=<file> --`);
+#        never type the key inline (it lands in shell history).
+#        ./apply-policy.sh policy.hujson
 
 set -e
 
@@ -227,7 +237,9 @@ esac
 ```bash
 #!/bin/bash
 # Fetches current policy and saves to file
-# Usage: TS_API_KEY=tskey-api-xxx TS_TAILNET=example.com ./get-policy.sh > policy.hujson
+# Usage: export TS_API_KEY and TS_TAILNET from your secret manager (e.g. `op run --env-file=<file> --`);
+#        never type the key inline (it lands in shell history).
+#        ./get-policy.sh > policy.hujson
 
 set -e
 
