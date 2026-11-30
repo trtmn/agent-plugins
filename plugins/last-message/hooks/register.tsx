@@ -3,6 +3,16 @@ import type { Register } from 'claude-code'
 
 const last = atom({ plugin: 'last-message', key: 'text' } as const, null)
 
+// Model- and paste-controlled text is shown in the terminal UI: drop C0/C1
+// control characters (ESC, OSC 52/8 sequences, etc.) and cap the length.
+const MAX = 300
+const sanitize = (s: string) =>
+  s
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX)
+
 export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     const text = e.text.trim()
@@ -26,7 +36,7 @@ export const register: Register = on => {
       <Box>
         <Text bold color="black" backgroundColor="yellow" wrap="truncate-end">
           {' > '}
-          {text.replace(/\s+/g, ' ')}{' '}
+          {sanitize(text)}{' '}
         </Text>
       </Box>
     )
