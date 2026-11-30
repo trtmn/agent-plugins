@@ -24,7 +24,6 @@ Add this repo as a plugin marketplace, then install plugins by name:
 | `imsg` | Terminal-based iMessage and SMS management |
 | `learnings` | Autonomous background capture of corrections, errors, and learnings |
 | `mastodon-cli` | Interact with Mastodon via the `toot` CLI |
-| `obsidian-cli` | Vault operations via `obsidian-cli` — notes, daily notes, tasks, properties |
 | `preflight-check` | Validate external service connections before starting work |
 | `pushover` | Send push notifications via the Pushover API |
 | `quack` | Rubber-duck debugging session |

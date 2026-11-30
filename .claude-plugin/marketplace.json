@@ -54,11 +54,6 @@
       "description": "Interact with Mastodon using the `toot` CLI — post statuses, read timelines, check notifications, search, follow/unfollow, boost, favourite, and manage your account. Use this skill whenever the user mentions Mastodon, tooting, fediverse, their timeline, mentions, boosts, favourites, followers, or anything related to social media posting on Mastodon. Also trigger when the user asks to check what's happening on social media, wants to share something publicly, asks about trending topics, or says things like 'post this', 'toot this', 'check my mentions', 'what's on my timeline', 'who followed me', or 'boost that'. Even casual references like 'share this on masto' or 'what's trending' should trigger this skill."
     },
     {
-      "name": "obsidian-cli",
-      "source": "./plugins/obsidian-cli",
-      "description": "Use this skill for ANY task involving Obsidian, vaults, notes, daily notes, backlinks, tags, properties, frontmatter, tasks/todos, templates, wikilinks, knowledge management, searching notes, note metadata, plugins, themes, CSS snippets, vault structure, orphan notes, graph analysis, bookmarks, aliases, bases (Obsidian databases), note history, word counts, outlines, publish, or any interaction with an Obsidian vault. Trigger when the user mentions Obsidian, their vault, their notes, or wants to find/read/create/modify notes programmatically."
-    },
-    {
       "name": "preflight-check",
       "source": "./plugins/preflight-check",
       "description": "Validate all external service connections before starting work. Trigger this skill proactively whenever a task involves GitHub (gh CLI, repos, PRs, issues), Atlassian (Jira, Confluence, any mcp__claude_ai_Atlassian__ tool), or UniFi (network management, UNIFI_API_KEY). Also trigger when the user explicitly says \"preflight\", \"check connections\", \"validate services\", \"are my APIs working\", \"check my integrations\", \"test my setup\", or \"verify access\". If any external service call fails unexpectedly during a task, trigger this skill to diagnose the issue. The goal is to catch auth problems early rather than failing mid-task."
@@ -112,11 +107,6 @@
       "name": "unifi-api",
       "source": "./plugins/unifi-api",
       "description": "Query and control a UniFi network using the `unifi` CLI (a restish wrapper with 1Password auth) or the REST API as fallback. Use this skill whenever the user wants to manage their UniFi network — listing connected clients, blocking/unblocking devices, managing firewall policies, checking WAN health and speed test results, rebooting devices, managing VLANs or SSIDs, reading traffic stats, port forwarding, or any other UniFi network management task. Prefer the `unifi` CLI for Integration API endpoints; fall back to raw curl/python for legacy API endpoints. Trigger even if the user doesn't say \"API\" or \"UniFi\" — phrases like \"check my network\", \"block that device\", \"show me who's connected\", \"add a firewall rule\", \"what's my WAN IP\", \"how's my internet speed\", or \"what's on the guest network\" are all good triggers."
-    },
-    {
-      "name": "video-extract",
-      "source": "./plugins/video-extract",
-      "description": "Download videos from any website and optionally send them to a Jellyfin server. Supports YouTube, Vimeo, Twitter/X, TikTok, Instagram, Reddit, Twitch, and virtually any platform hosting video content. Downloads directly on the Jellyfin host over SSH (or locally to /tmp + SCP as fallback), triggers a Jellyfin library rescan, and cleans up any local file. Server details (SSH host/user, Jellyfin URL, API key, media base path) are read from a single 1Password item. Use this skill whenever the user wants to download, extract, rip, save, or grab a video from a URL — even if they don't say \"extract\" explicitly. Also trigger for \"get this video\", \"save this clip\", \"download this for Jellyfin\", or any URL that clearly points to a video."
     },
     {
       "name": "wp-local",
