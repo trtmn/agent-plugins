@@ -20,6 +20,11 @@ if [[ -z "${HA_URL:-}" || -z "${HA_TOKEN:-}" ]]; then
 fi
 
 DOMAIN_FILTER="${1:-}"
+if [[ -n "$DOMAIN_FILTER" && ! "$DOMAIN_FILTER" =~ ^[a-z0-9_]+$ ]]; then
+    echo "Error: domain filter must match [a-z0-9_]+" >&2
+    exit 2
+fi
+export DOMAIN_FILTER
 
 # Fetch all states
 RESPONSE=$(curl -s -H "Authorization: Bearer $HA_TOKEN" \
@@ -27,11 +32,11 @@ RESPONSE=$(curl -s -H "Authorization: Bearer $HA_TOKEN" \
     "$HA_URL/api/states")
 
 if echo "$RESPONSE" | python3 -c "import sys,json; json.load(sys.stdin)" 2>/dev/null; then
-    echo "$RESPONSE" | python3 -c "
-import sys, json
+    PY_SRC=$(cat <<'PYEOF'
+import sys, json, os
 
 data = json.load(sys.stdin)
-domain_filter = '${DOMAIN_FILTER}'
+domain_filter = os.environ.get("DOMAIN_FILTER", "")
 
 # Group by domain
 domains = {}
@@ -62,7 +67,9 @@ for domain in sorted(domains.keys()):
         print(f'  {eid}{name_part}: {state}')
 
 print(f'\nTotal: {sum(len(v) for v in domains.values())} entities across {len(domains)} domains')
-"
+PYEOF
+)
+    echo "$RESPONSE" | python3 -c "$PY_SRC"
 else
     echo "Error: Failed to parse response from Home Assistant."
     echo "Response: $RESPONSE"
