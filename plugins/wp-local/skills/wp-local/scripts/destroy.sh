@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 NAME="${1:-}"
 CONFIRM="${2:-}"
 
@@ -9,11 +11,7 @@ if [ -z "$NAME" ]; then
     exit 1
 fi
 
-SITE_DIR="$HOME/wordpress-sites/$NAME"
-if [ ! -f "$SITE_DIR/docker-compose.yml" ]; then
-    printf '{"ok":false,"name":"%s","message":"Site not found at %s"}\n' "$NAME" "$SITE_DIR"
-    exit 1
-fi
+require_site_dir "$NAME"
 
 if [ "$CONFIRM" != "$NAME" ]; then
     printf '{"ok":false,"name":"%s","message":"Confirmation mismatch — pass the site name as both arguments to confirm destruction"}\n' "$NAME"

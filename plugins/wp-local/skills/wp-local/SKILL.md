@@ -2,14 +2,13 @@
 name: wp-local
 description: "Spin up and manage local WordPress demo sites using Docker Compose and WP-CLI. Use this skill whenever the user wants to create a local WordPress site, start or stop an existing site, list their local WordPress sites, or permanently destroy a site. Trigger on: \"spin up a WordPress site\", \"local WordPress\", \"new WordPress dev environment\", \"create a demo site\", \"WordPress demo\", \"start my WordPress\", \"stop my WordPress\", \"destroy WordPress site\", \"list my WordPress sites\", \"wp-local\"."
 allowed-tools:
-  - Bash
   - Agent
   - AskUserQuestion
 ---
 
 # wp-local — Local WordPress Site Manager
 
-Spin up fully functional local WordPress sites using Docker Compose. Each site gets its own port, isolated MySQL database, and WP-CLI-configured admin account with a forced password change on first login.
+Spin up fully functional local WordPress sites using Docker Compose. Each site gets its own port and isolated MySQL database. You create the admin account yourself in the standard WordPress browser install wizard. Sites are published on `127.0.0.1` only, so they are reachable from this machine and not from the LAN.
 
 Sites persist in `~/wordpress-sites/<name>/` and survive reboots as long as Docker is running.
 
@@ -175,4 +174,6 @@ This is irreversible. Follow these steps carefully:
 - **Multiple sites run simultaneously** — each gets its own port (starting at 8080) and isolated Docker Compose project.
 - **Sites are persistent** — data lives in Docker named volumes and survives container restarts.
 - **WP-CLI is installed at create time** — subsequent commands: `docker exec --user www-data <name>-wordpress-1 wp <command>`
+- **Local-only:** the site port is bound to `127.0.0.1`; the install wizard is not exposed to other devices on the network. Complete the wizard promptly after create.
+- **Site names are validated** (`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`) by every script, and start/stop/destroy refuse any path that is not directly inside `~/wordpress-sites/`. Never pass user-supplied text to a script other than as the quoted site name.
 - **Secrets are in `.env`** — stored at `~/wordpress-sites/<name>/.env` (chmod 600). Do not print this file.

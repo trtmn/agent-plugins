@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 NAME="${1:-}"
 TITLE="${2:-$NAME}"
 
@@ -10,12 +12,8 @@ if [ -z "$NAME" ]; then
     exit 1
 fi
 
-if ! echo "$NAME" | grep -qE '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'; then
-    printf '{"ok":false,"message":"Site name must be lowercase alphanumeric with optional hyphens (e.g. my-demo). No leading/trailing hyphens."}\n'
-    exit 1
-fi
+validate_name "$NAME"
 
-SITES_DIR="$HOME/wordpress-sites"
 SITE_DIR="$SITES_DIR/$NAME"
 
 if [ -d "$SITE_DIR" ]; then
@@ -79,7 +77,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "${WP_PORT}:80"
+      - "127.0.0.1:${WP_PORT}:80"
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_NAME: wordpress
