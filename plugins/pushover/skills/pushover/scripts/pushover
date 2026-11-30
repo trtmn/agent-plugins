@@ -84,19 +84,31 @@ EOF
   exit $?
 fi
 
-# --- GET endpoints: inject --token (and --user where accepted) as flags ---
+# --- GET endpoints: token is sent as a query param via curl's config on stdin ---
+# (never on a command line: argv is visible to other local users via `ps`)
 if [[ " $GET_CMDS " =~ " $subcmd " ]]; then
-  has_token=false
-  for arg in "$@"; do [[ "$arg" == "--token" ]] && has_token=true; done
-
-  inject=""
-  $has_token || inject='--token "$PUSHOVER_APP_TOKEN"'
+  case "$subcmd" in
+    get-app-limits)      path="/apps/limits.json" ;;
+    list-sounds)         path="/sounds.json" ;;
+    get-license-credits) path="/licenses.json" ;;
+    get-receipt-status)
+      receipt="${rest_args[1]:-}"
+      [[ "$receipt" =~ ^[A-Za-z0-9]+$ ]] || { echo "Usage: pushover get-receipt-status RECEIPT_ID" >&2; exit 1; }
+      path="/receipts/${receipt}.json" ;;
+  esac
 
   exec op run --env-file=<(cat <<'EOF'
 PUSHOVER_APP_TOKEN=op://<vault>/<pushover-item>/Applications/<App Token Field>
 PUSHOVER_USER_KEY=op://<vault>/<pushover-item>/User Key/<User Key Field>
 EOF
-  ) -- bash -c "exec restish pushover --rsh-no-cache $inject \"\$@\"" _ "$@"
+  ) -- bash -c '
+    set -o pipefail
+    # printf is a shell builtin, so the token never appears in any argv.
+    # jq -n --arg quotes the value safely for curl config syntax.
+    { printf "silent\nshow-error\nfail-with-body\nget\nurl = \"https://api.pushover.net/1%s\"\n" "$1"
+      printf "data-urlencode = %s\n" "$(jq -n --arg t "token=$PUSHOVER_APP_TOKEN" "\$t")"
+    } | curl -K - | jq .
+  ' _ "$path"
   exit $?
 fi
 
