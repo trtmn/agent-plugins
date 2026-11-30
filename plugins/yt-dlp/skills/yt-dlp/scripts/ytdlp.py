@@ -7,6 +7,8 @@ import requests
 import socket
 import shutil
 import re
+from pathlib import Path
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 
@@ -15,9 +17,13 @@ List_of_videos_to_download = []
 
 LOCAL_DOWNLOADS = "downloads/"
 
-# Load environment variables from a .env file in the current working
-# directory (see SKILL.md for the one-time setup that creates this).
-load_dotenv()
+# Load environment variables from the documented per-user location
+# (see SKILL.md for the one-time setup that creates this). The path is explicit
+# on purpose: a bare load_dotenv() searches upward from this script's own
+# directory (inside the plugin cache), never finding ~/.claude/yt-dlp/.env and
+# possibly picking up an unrelated .env.
+ENV_FILE = Path.home() / ".claude" / "yt-dlp" / ".env"
+load_dotenv(ENV_FILE)
 
 # Remote sync target, e.g. "user@host.example.com". Unset -> sync is skipped
 # entirely and downloads stay local; there is intentionally no default here.
@@ -191,19 +197,24 @@ def rsync_file_to_remote(local_file_path):
         return False
 
 
-def load_cookies():
+def find_cookie_file():
     """
-    Load cookies from a file if it exists.
-    Returns the cookies string or None if no cookies file found.
+    Return the path of cookies.txt in the working directory (a Netscape-format
+    file), or None. yt-dlp's `cookiefile` option takes a path, not contents.
     """
-    cookie_file = "cookies.txt"
-    if os.path.exists(cookie_file):
-        try:
-            with open(cookie_file, "r") as f:
-                return f.read().strip()
-        except Exception as e:
-            print(f"Warning: Could not load cookies from {cookie_file}: {e}")
+    cookie_file = Path("cookies.txt")
+    if cookie_file.is_file():
+        return str(cookie_file)
     return None
+
+
+def is_http_url(value):
+    """True only for well-formed http(s) URLs with a host."""
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
 def scan_jellyfin_library():
@@ -760,8 +771,13 @@ def main(urls, thumbnails_only, skip_sync, skip_convert, sw_encode):
             click.prompt("Please enter the URL of the video you want to download")
         ]
 
-    # Load cookies if available
-    cookies = load_cookies()
+    # Only http(s) URLs are accepted (no local paths, file://, etc.)
+    bad = [u for u in List_of_videos_to_download if not is_http_url(u)]
+    if bad:
+        raise click.UsageError(f"Not an http(s) URL: {bad[0]!r}")
+
+    # Cookie file path, if present
+    cookie_file = find_cookie_file()
 
     # Configure yt-dlp options
     ydl_opts = {
@@ -796,8 +812,8 @@ def main(urls, thumbnails_only, skip_sync, skip_convert, sw_encode):
     }
 
     # Add cookies if available
-    if cookies:
-        ydl_opts["cookies"] = cookies
+    if cookie_file:
+        ydl_opts["cookiefile"] = cookie_file
         print("Using cookies for authentication")
 
     # We'll download subtitles separately after video download to avoid subtitle errors blocking video download
