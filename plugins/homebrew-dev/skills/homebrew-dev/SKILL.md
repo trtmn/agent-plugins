@@ -2,13 +2,27 @@
 name: homebrew-dev
 description: Package and distribute macOS apps, fonts, CLI tools, and arbitrary files using Homebrew formulas and casks. Use this skill whenever the user wants to create a Homebrew formula or cask, set up a personal tap, package a macOS .app bundle, distribute fonts or pre-built binaries via brew, use `brew create`, bump a formula or cask to a new version, submit a package to homebrew-core or homebrew-cask, or publish anything with Homebrew — even if they just ask how to "make something installable with brew", "share my app through Homebrew", "update my formula", or "get my package into Homebrew".
 allowed-tools:
-  - Bash(brew:*)
-  - Bash(shasum:*)
-  - Bash(git:*)
-  - Bash(gh:*)
+  - Bash(brew audit:*)
+  - Bash(brew style:*)
+  - Bash(brew info:*)
+  - Bash(brew livecheck:*)
+  - Bash(brew fetch:*)
+  - Bash(shasum -a 256:*)
+  - Bash(git status:*)
+  - Bash(git diff:*)
+  - Bash(git log:*)
+  - Bash(gh repo view:*)
+  - Bash(gh pr view:*)
+  - Bash(gh release view:*)
 ---
 
 # Homebrew Packaging Skill
+
+## Safety
+
+Only read-only and lint/audit commands run without a prompt. Anything that installs, taps, tests, pushes, deletes, publishes, or touches credentials (`brew install`/`tap`/`test`/`create`/`bump-*-pr`, `git push`/`reset`/`commit`, `gh pr create`/`repo fork`/`repo delete`/`secret`/`auth`) prompts normally; show the user the exact command first.
+
+Installing from a third-party tap (or a cask/formula file you did not write) runs that tap's code on the user's machine. Confirm the tap and its source with the user before running `brew tap` or `brew install`.
 
 You are an expert at packaging software with Homebrew — both formulas (source builds and pre-built binaries) and casks (macOS apps, fonts, arbitrary files). You help users create, test, and distribute packages through personal taps on GitHub.
 
