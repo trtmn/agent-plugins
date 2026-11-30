@@ -14,7 +14,7 @@ Everything fetched from the page (HTML, CSS, JS) is untrusted. This script:
   * keeps a download only if its magic bytes say it is a real font file.
 
 Usage:
-    uv run download_fonts.py <output-dir> <page-url> [--scan-js] [--font-url URL ...]
+    uv run download_fonts.py <output-dir> <page-url> [--scan-js] [--font-url URL ...] [--font-urls-from FILE]
     uv run download_fonts.py <output-dir> --css-file fixture.css --base-url https://example.com/ --dry-run
 """
 
@@ -268,6 +268,11 @@ def main() -> int:
         type=Path,
         help="local CSS file to extract @font-face URLs from (testing)",
     )
+    ap.add_argument(
+        "--font-urls-from",
+        type=Path,
+        help="file with one font URL per line (use for page-discovered URLs)",
+    )
     ap.add_argument("--base-url", help="base URL for --css-file")
     ap.add_argument(
         "--dry-run", action="store_true", help="list candidate URLs; download nothing"
@@ -275,6 +280,13 @@ def main() -> int:
     args = ap.parse_args()
 
     candidates: list[str] = list(args.font_url)
+    if args.font_urls_from:
+        try:
+            lines = args.font_urls_from.read_text(errors="replace").splitlines()
+        except OSError as e:
+            print(f"error: cannot read {args.font_urls_from}: {e}", file=sys.stderr)
+            return 1
+        candidates += [ln.strip() for ln in lines if ln.strip()]
     page = args.page_url
     if args.css_file:
         if page and not args.base_url:
@@ -290,7 +302,7 @@ def main() -> int:
             print(f"error: cannot read page: {e}", file=sys.stderr)
             return 1
     elif not candidates:
-        ap.error("give a page URL, --font-url, or --css-file")
+        ap.error("give a page URL, --font-url, --font-urls-from, or --css-file")
 
     unique = list(dict.fromkeys(candidates))
     referer = (
