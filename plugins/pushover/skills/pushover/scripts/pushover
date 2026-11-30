@@ -59,8 +59,6 @@ PUSHOVER_USER_KEY=op://<vault>/<pushover-item>/User Key/<User Key Field>
 EOF
   ) -- bash -c '
     json=$(jq -n \
-      --arg token "$PUSHOVER_APP_TOKEN" \
-      --arg user "$PUSHOVER_USER_KEY" \
       --arg message "$1" \
       --arg title "$2" \
       --arg priority "$3" \
@@ -70,7 +68,7 @@ EOF
       --arg device "$7" \
       --arg html "$8" \
       --arg ttl "$9" \
-      "{token: \$token, user: \$user, message: \$message}
+      "{token: \$ENV.PUSHOVER_APP_TOKEN, user: \$ENV.PUSHOVER_USER_KEY, message: \$message}
        + if \$title     != \"\" then {title: \$title} else {} end
        + if \$priority  != \"\" then {priority: (\$priority|tonumber)} else {} end
        + if \$sound     != \"\" then {sound: \$sound} else {} end
@@ -104,9 +102,9 @@ EOF
   ) -- bash -c '
     set -o pipefail
     # printf is a shell builtin, so the token never appears in any argv.
-    # jq -n --arg quotes the value safely for curl config syntax.
+    # jq reads the token from the environment (not argv) and quotes it safely for curl config syntax.
     { printf "silent\nshow-error\nfail-with-body\nget\nurl = \"https://api.pushover.net/1%s\"\n" "$1"
-      printf "data-urlencode = %s\n" "$(jq -n --arg t "token=$PUSHOVER_APP_TOKEN" "\$t")"
+      printf "data-urlencode = %s\n" "$(jq -n "\"token=\" + \$ENV.PUSHOVER_APP_TOKEN")"
     } | curl -K - | jq .
   ' _ "$path"
   exit $?
@@ -161,9 +159,7 @@ EOF
   inject_user="$1"; shift
   json_input="$1"; shift
   merged=$(echo "$json_input" | jq \
-    --arg token "$PUSHOVER_APP_TOKEN" \
-    --arg user "$PUSHOVER_USER_KEY" \
     --argjson inject_user "$inject_user" \
-    ". + {token: \$token} + if \$inject_user then {user: \$user} else {} end")
+    ". + {token: \$ENV.PUSHOVER_APP_TOKEN} + if \$inject_user then {user: \$ENV.PUSHOVER_USER_KEY} else {} end")
   echo "$merged" | restish pushover --rsh-no-cache "$@"
 ' _ "$($inject_user && echo true || echo false)" "$json_input" "${restish_args[@]}"
