@@ -92,7 +92,9 @@ def normalize_instructions(raw) -> list[str]:
     if isinstance(raw, str):
         # Split on numbered lines or newlines
         lines = re.split(r"\n+", raw.strip())
-        return [re.sub(r"^\d+[\.\)]\s*", "", line).strip() for line in lines if line.strip()]
+        return [
+            re.sub(r"^\d+[\.\)]\s*", "", line).strip() for line in lines if line.strip()
+        ]
 
     if not isinstance(raw, list):
         return []
@@ -156,8 +158,9 @@ def main():
     og_image = extract_og_image(html)
     recipe_image = normalize_image(recipe.get("image"))
 
+    name = recipe.get("name", "")
     result = {
-        "name": recipe.get("name", "").strip(),
+        "name": name.strip() if isinstance(name, str) else "",
         "ingredients": recipe.get("recipeIngredient", []),
         "instructions": normalize_instructions(recipe.get("recipeInstructions", [])),
         "image": recipe_image or og_image,
