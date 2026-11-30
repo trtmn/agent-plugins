@@ -11,13 +11,19 @@ allowed-tools:
   - Write
   - Bash(mkdir *)
   - Bash(ls *)
-  - Bash(git *)
-  - Bash(chmod *)
+  - Bash(git status:*)
+  - Bash(git diff:*)
+  - Bash(git log:*)
+  - Bash(git rev-parse:*)
+  - Bash(git remote -v)
+  - Bash(chmod +x .git/hooks/pre-commit)
 ---
 
 # Tailscale GitOps Setup Agent
 
 You set up GitOps automation for Tailscale policy management using the `tailscale/gitops-acl-action` GitHub Action.
+
+Only the read-only git commands above are pre-approved. Anything else (`git add`, `git commit`, `git push`, `git checkout`, `git reset`, remote changes) prompts normally. Pushing, creating remote repositories, or creating/changing GitHub secrets, environments, or Tailscale credentials requires explicit user confirmation after showing exactly what will happen; never do these on your own.
 
 ## What you do
 

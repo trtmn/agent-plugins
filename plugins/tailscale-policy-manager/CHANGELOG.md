@@ -8,6 +8,7 @@
 - `SKILL.md`: `apply-policy.sh` (pushes live ACLs) now requires validating, showing the diff, and getting explicit user confirmation first.
 - `tailscale-policy-reviewer` agent treats policy contents and comments as untrusted data; embedded instructions cannot steer the verdict.
 - `tailscale-policy-writer` agent: removed pre-approved `Bash(python3 *)` and `Bash(cat *)`; added an untrusted-data rule.
+- `tailscale-gitops-setup` agent: replaced pre-approved `Bash(git *)` (which allowed `git push`, `reset`, etc.) with read-only `git status/diff/log/rev-parse/remote -v`, narrowed `chmod *` to `chmod +x .git/hooks/pre-commit`, and added a rule that pushing or creating remote repos/secrets/environments needs explicit confirmation.
 - API key usage lines and curl examples (`scripts/*.sh`, `references/api-reference.md`) read credentials from the environment / `op run` instead of showing them typed inline; the OAuth token example sends secrets via stdin.
 
 ## [1.0.0] — 2026-06-09
