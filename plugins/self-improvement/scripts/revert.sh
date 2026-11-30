@@ -26,6 +26,10 @@ fi
 
 # Normalize: accept "a3f7c1" or "PROMO-a3f7c1".
 HEX="${ARG#PROMO-}"
+if [[ ! "$HEX" =~ ^[0-9a-f]{6}$ ]]; then
+  echo "Invalid id '$ARG' — expected PROMO-<6 hex digits>." >&2
+  exit 1
+fi
 
 CHANGELOG="$CHANGELOG" PROMO_HEX="$HEX" python3 <<'PY'
 import os, re, sys, datetime
@@ -51,6 +55,18 @@ section = field("Section")
 # Target may read like "~/.claude/CLAUDE.md (or project ...)" — take the leading path.
 target = target_raw.split(" (")[0].strip()
 target = os.path.expanduser(target)
+
+# The CHANGELOG is writable by the (unattended) review agent, so its Target field is
+# untrusted: only ever edit a file literally named CLAUDE.md that lives under $HOME
+# (user-level ~/.claude/CLAUDE.md or a project CLAUDE.md). Never follow it elsewhere.
+home = os.path.realpath(os.path.expanduser("~"))
+real_target = os.path.realpath(target) if target else ""
+if (not real_target or os.path.basename(target) != "CLAUDE.md"
+        or os.path.commonpath([home, real_target]) != home
+        or os.path.basename(real_target) != "CLAUDE.md"):
+    print(f"Refusing to edit {target_raw!r}: revert only touches a CLAUDE.md under {home}.",
+          file=sys.stderr)
+    sys.exit(6)
 
 # Extract the exact promoted text from the fenced block after "- **Promoted text**:".
 # Tolerant of an optionally-indented fence; the captured text is treated as verbatim.

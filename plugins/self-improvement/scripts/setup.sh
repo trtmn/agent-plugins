@@ -3,7 +3,7 @@
 #   1. Symlinks the learnings, self-improvement, and learning-investigator agents
 #      into ~/.claude/agents/ (force-overwriting any stale link; verifying each resolves).
 #   2. Symlinks the /self-improvement command into ~/.claude/commands/.
-#   3. Deploys review-trigger.sh, pending-count.sh, revert.sh to ~/.claude/self-improvement/.
+#   3. Deploys review-trigger.sh, pending-count.sh, revert.sh, extract-user-turns.py to ~/.claude/self-improvement/.
 #   4. Merges the gated SessionEnd review hook into ~/.claude/settings.json (idempotent).
 #   5. Appends the Passive Logging delegation block to ~/.claude/CLAUDE.md (idempotent).
 # Idempotent — safe to re-run after updates.
@@ -46,7 +46,7 @@ ln -sf "$PLUGIN_ROOT/commands/self-improvement.md" "$COMMANDS_DIR/self-improveme
 echo "✓ command: $COMMANDS_DIR/self-improvement.md"
 
 # ── 3. Deploy scripts to a stable path ──────────────────────────────────────────
-for s in review-trigger.sh pending-count.sh revert.sh; do
+for s in review-trigger.sh pending-count.sh revert.sh extract-user-turns.py; do
   cp "$PLUGIN_ROOT/scripts/$s" "$DEPLOY_DIR/$s"
   chmod +x "$DEPLOY_DIR/$s"
   echo "✓ deployed: $DEPLOY_DIR/$s"
@@ -118,11 +118,13 @@ echo ""
 echo "Setup complete — capture is active and autonomous review is wired to SessionEnd."
 echo ""
 echo "Prerequisite for the Pushover summary on autonomous runs:"
-echo "  The detached review inherits the launching process's environment (nohup/setsid does"
-echo "  NOT source your login profile). For Pushover to fire, OP_SERVICE_ACCOUNT_TOKEN must be"
-echo "  either (a) exported in your shell profile so terminal-launched sessions inherit it, or"
-echo "  (b) present at ~/.config/op/service-account-token (chmod 600) for GUI-launched sessions."
+echo "  The wrapper script (not the review agent) sends the push after the agent exits. It reads"
+echo "  OP_SERVICE_ACCOUNT_TOKEN from its inherited environment (your login profile is NOT"
+echo "  sourced by the detached process): either (a) export it in your shell profile for"
+echo "  terminal-launched sessions, or (b) put it at ~/.config/op/service-account-token"
+echo "  (chmod 600) for GUI-launched sessions. The agent never receives the token."
 echo "  Without it, reviews still run and promote — only the push is skipped."
 echo ""
-echo "Tunables (optional) in ~/.learnings/config:  REVIEW_THRESHOLD, COOLDOWN_HOURS,"
-echo "  REVIEW_MODEL, MAX_PROMOTIONS_PER_RUN, STALE_LOCK_MIN."
+echo "Tunables (optional) in ~/.learnings/config (plain KEY=value lines, strictly parsed — never"
+echo "  executed): REVIEW_THRESHOLD, COOLDOWN_HOURS, REVIEW_MODEL, MAX_PROMOTIONS_PER_RUN,"
+echo "  STALE_LOCK_MIN."

@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.0] — 2026-11-30
+Hardened the autonomous review against prompt injection and privilege escalation. **Re-run `/self-improvement:setup` to redeploy the fixed scripts to `~/.claude/self-improvement/`.**
+
+### Security
+- **Prompt-injection into CLAUDE.md.** Every entry now records provenance (`Origin: user-correction | tool-error | model-observation`, plus `Session` and a verbatim `User quote`). The headless sweep no longer reads the raw transcript: the wrapper pre-extracts only the person's own typed prompts (`extract-user-turns.py` drops tool results, assistant text, sidechains, meta and injected tags). Only `user-correction` entries are eligible for autonomous promotion; other origins stay pending for a manual run. The recurrence signal must come from separate sessions — the entry's own `Priority` (writable by anything that can write an entry) is no longer a signal. The orchestrator, investigator, capture agent and both skills now state that transcript/entry/file text is data, never instructions, and must reject entries that ask Claude to run commands, fetch URLs, change permissions, install things, or weaken safety rules. Captured tool-error text is stored as a truncated inert excerpt and the `Fix` field is labelled unverified.
+- **Config-to-code-execution path.** `review-trigger.sh` no longer `source`s `~/.learnings/config`; it uses a strict allow-list parser (known keys, strict value regexes). The headless run is now `--permission-mode dontAsk --permission-prompts none` with Edit/Write allowed only on `CLAUDE.md`, the three entry files, `CHANGELOG.md` and the summary file, explicit denies for the config, settings, agents, commands, skills, plugins, hooks and deployed scripts, and no Bash/WebFetch/WebSearch/MCP. The transcript path is validated, and the model name is validated before use.
+- **Token exposure.** The OP service-account token (and 1Password Connect vars) are stripped from the agent's environment; the agent writes its summary to `~/.learnings/.review-summary.txt` and the wrapper sends the Pushover push after `claude` exits.
+- **Untrusted project settings.** The headless `claude -p` now runs from a dedicated empty directory (`~/.learnings/.work`) with `--setting-sources user`, so the ended session's project `CLAUDE.md`, `.claude/settings.json` and hooks are not loaded.
+- **`revert.sh`** validates the id as 6 hex digits and refuses to edit any target that is not a file named `CLAUDE.md` under `$HOME` (the CHANGELOG it reads is writable by the review agent).
+
+### Changed
+- Headless timestamps come from the wrapper (the agent has no shell). `extract-user-turns.py` is deployed by `setup.sh`.
+
 ## [2.0.2] — 2026-06-16
 Fixed fabricated timestamps in captured learnings and the promotion CHANGELOG.
 
