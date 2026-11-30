@@ -127,6 +127,11 @@ def organize(fonts_dir: Path, dry_run: bool = False) -> None:
         dest_dir = fonts_dir / dir_name
         dest_path = dest_dir / filepath.name
 
+        # Defense in depth: never write outside the fonts folder.
+        if dest_dir.resolve().parent != fonts_dir.resolve():
+            print(f"Skipping {filepath.name}: unsafe family dir {dir_name!r}", file=sys.stderr)
+            continue
+
         if not dry_run:
             dest_dir.mkdir(exist_ok=True)
             shutil.move(str(filepath), str(dest_path))
