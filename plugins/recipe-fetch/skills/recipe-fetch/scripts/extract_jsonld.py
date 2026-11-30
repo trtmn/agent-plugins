@@ -9,7 +9,8 @@ Finds <script type="application/ld+json"> blocks containing @type: Recipe.
 Handles both top-level Recipe objects and @graph arrays.
 
 Outputs a flat JSON object to stdout with keys:
-    name, ingredients, instructions, image, og_image
+    name, ingredients, instructions, image, og_image, source_url, data_file
+(data_file is a private temp copy that save_recipe.py reads via --data)
 
 Exit codes:
     0  Recipe found and printed
@@ -20,7 +21,9 @@ Exit codes:
 import json
 import re
 import sys
+import tempfile
 import urllib.request
+from pathlib import Path
 
 
 def fetch_html(source: str) -> str:
@@ -166,6 +169,13 @@ def main():
         "image": recipe_image or og_image,
         "og_image": og_image,
     }
+    if source.startswith(("http://", "https://")):
+        result["source_url"] = source
+
+    # Save for save_recipe.py so page-controlled values never go on a command line.
+    data_file = Path(tempfile.mkdtemp(prefix="recipe-fetch-")) / "recipe.json"
+    data_file.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    result["data_file"] = str(data_file)
 
     json.dump(result, sys.stdout, indent=2, ensure_ascii=False)
     print()  # trailing newline

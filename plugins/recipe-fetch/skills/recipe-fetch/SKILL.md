@@ -41,20 +41,18 @@ When the user provides more than one URL, dispatch a **separate background agent
 Most recipe sites embed machine-readable recipe data in `<script type="application/ld+json">` blocks. This is the most reliable extraction method because it returns verbatim structured data with no AI summarization risk.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/extract_jsonld.py" "<URL>"
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/extract_jsonld.py" "<URL the user gave>"
 ```
 
-If exit code is **0**, the script outputs a JSON object with `name`, `ingredients`, `instructions`, `image`, and `og_image`. Use these fields directly — they are verbatim from the site's own structured data.
+If exit code is **0**, the script prints a JSON object (`name`, `ingredients`, `instructions`, `image`, `og_image`, `source_url`, `data_file`) and saves it to the private temp file named in `data_file`. The text is verbatim from the site's own structured data.
+
+**Never copy page-derived values (title, image URL, ingredients, ...) into a command line.** The later steps take only the fixed `--data <data_file path>` argument (a path the script generated) plus the vault name; the script reads everything else from that file.
 
 If exit code is **1** (no JSON-LD found), fall back to the WebFetch method below.
 
 **Fallback method — WebFetch:**
 
-Only use this when JSON-LD extraction fails (exit code 1). Use WebFetch to get the full page. In a single pass, extract:
-- Recipe title
-- All ingredients (verbatim, every line)
-- All instructions (verbatim, every step)
-- The `og:image` URL (used to download the recipe photo)
+Only use this when JSON-LD extraction fails (exit code 1). Use WebFetch to get the full page. In a single pass, extract the recipe title, all ingredients (verbatim), all instructions (verbatim) and the `og:image` URL. Then create the data file with the `Write` tool (it will prompt, which is intended) as a `.json` file in the session temp/scratchpad directory, with keys `name` (string), `ingredients` (list of strings), `instructions` (list of strings), `image` (URL string or null) and `source_url` (the page URL). Use that file's path as `--data` below.
 
 **If the page has multiple recipe components** (e.g., cake + frosting, meatballs + sauce), fetch ALL of them. Use explicit language: "Extract ALL recipes on this page including [component A] AND [component B]."
 
@@ -63,32 +61,30 @@ Only use this when JSON-LD extraction fails (exit code 1). Use WebFetch to get t
 The script builds the filename safely from the title (path separators, control characters and leading dots are removed, length is capped, and the result is verified to stay inside `Recipes/`). Never build the filename yourself.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/save_recipe.py" check --vault "<VaultName>" --title "<Recipe Title>"
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/save_recipe.py" check --vault "<VaultName>" --data "<data_file>"
 ```
 
-Exit 0 prints the filename that will be used. Exit **3** means the note exists: **stop** and ask the user whether to overwrite, merge, or skip (the script never overwrites).
+`<VaultName>` is the user's vault folder name (letters, digits, space, `.`, `_`, `-` only; anything else is rejected). Exit 0 prints the filename that will be used. Exit **3** means the note exists: **stop** and ask the user whether to overwrite, merge, or skip (the script never overwrites).
 
 ### 3. Download and verify the image
 
-Use the `image` field from JSON-LD (or `og_image` as fallback; for WebFetch extractions, the `og:image` URL). The script does the download, enforcing http(s) only (including redirects), no loopback/private/link-local hosts, a size cap, a magic-byte check for JPEG/PNG/WebP/GIF (anything else is deleted), and PNG/WebP to JPEG conversion when `sips` is available.
+The script downloads the `image` URL from the data file (JSON-LD `image`, falling back to `og_image`). It allows http(s) only (including redirects), connects only to the public IP address it validated (loopback/private/link-local are refused, env proxies ignored), caps size, keeps the file only if its magic bytes say JPEG/PNG/WebP/GIF (otherwise deletes it), never overwrites an existing image, and converts PNG/WebP to JPEG when `sips` is available.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/save_recipe.py" image --vault "<VaultName>" --title "<Recipe Title>" --url "<image URL>"
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/save_recipe.py" image --vault "<VaultName>" --data "<data_file>"
 ```
 
-On success it prints the vault-relative image path (e.g. `Files/recipes/<slug>.jpg`) — use exactly that in the markdown. On failure (exit 1), omit the image line; do not leave a broken image reference.
+On success it prints the vault-relative image path and records it in the data file, so the note picks it up automatically. On failure (exit 1), just continue; the note is written without an image line.
 
 ### 4. Write the recipe file
 
-Compose the markdown below, then save it by piping it to the script on stdin (use a quoted heredoc so nothing is expanded). Do not use `Write`:
+The script renders the note itself from the data file (title, optional image, ingredients, numbered instructions with HTML entities decoded, attribution from `source_url`, tags). Do not compose the markdown yourself and do not use `Write` for the note. Choose tags (step 5) and pass them comma-separated; each must be letters/digits only:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/save_recipe.py" write --vault "<VaultName>" --title "<Recipe Title>" <<'RECIPE_EOF'
-...markdown...
-RECIPE_EOF
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/recipe-fetch/scripts/save_recipe.py" write --vault "<VaultName>" --data "<data_file>" --tags "Dessert,Chocolate,NoBake"
 ```
 
-Use the exact format defined in the vault (no YAML frontmatter):
+The note follows the vault format (no YAML frontmatter):
 
 ```markdown
 # Recipe Title
@@ -113,12 +109,8 @@ Recipe from [Site Name](https://original-url)
 ```
 
 **Rules:**
-- Copy all ingredients and instructions **verbatim** — never rephrase, paraphrase, scale, or omit anything
-- When using JSON-LD data, the ingredients and instructions are already verbatim — write them exactly as returned
-- HTML entities (e.g., `&#8217;` for `'`, `&amp;` for `&`) must be decoded to plain text before writing
-- Omit the image line entirely if download failed
-- Include `## Attribution` for all URL-sourced recipes
-- Tags go on the **last line**, space-separated `#PascalCase` tags, after a blank line following Attribution
+- The script omits the image line if the download failed, and adds `## Attribution` and the tags line automatically
+- Ingredients and instructions are copied verbatim by the script; never rephrase, paraphrase, scale, or omit anything in the data file
 - **Never include** ratings, star ratings, vote counts, or review information
 
 ### 5. Tags
