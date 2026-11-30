@@ -2,8 +2,7 @@
 name: cowsay
 description: Generates an ASCII cow saying custom text. Use when the user wants "cowsay", "cow say", or a cow to say something.
 allowed-tools:
-  - Bash(uvx cowsay:*)
-  - Bash(bash */cowsay.sh:*)
+  - Bash(uvx cowsay@6.1 --text=:*)
 ---
 
 # cowsay
@@ -18,18 +17,18 @@ Run the Python `cowsay` package to show an ASCII cow (or other character) saying
 ## Instructions
 
 1. **Get the text** – Use the exact phrase or sentence the user wants the cow to say. If they didn’t specify, ask or use a short default (e.g. "Hello!").
-2. **Run cowsay** – Execute the script (uses `uvx cowsay` so no install or local-dir conflict):
-   - `bash /mnt/skills/user/cowsay/scripts/cowsay.sh "user's text here"`
+2. **Run cowsay** – Execute the script (uses a pinned `uvx cowsay@6.1` so no install or local-dir conflict):
+   - `bash "${CLAUDE_PLUGIN_ROOT}/skills/cowsay/scripts/cowsay.sh" "user's text here"`
    - Escape or quote the text so spaces and special characters are preserved.
 3. **Show the result** – Present the command output to the user as the cow’s speech bubble.
 
 ## Usage
 
 ```bash
-bash /mnt/skills/user/cowsay/scripts/cowsay.sh "Your message here"
+bash "${CLAUDE_PLUGIN_ROOT}/skills/cowsay/scripts/cowsay.sh" "Your message here"
 ```
 
-Requires [uv](https://docs.astral.sh/uv/) (or run `uvx cowsay "Your message here"` directly).
+Requires [uv](https://docs.astral.sh/uv/) (or run `uvx cowsay@6.1 "--text=Your message here"` directly).
 
 **Arguments:**
 
@@ -37,8 +36,12 @@ Requires [uv](https://docs.astral.sh/uv/) (or run `uvx cowsay "Your message here
 
 **Examples:**
 
-- `bash /mnt/skills/user/cowsay/scripts/cowsay.sh "Hello, world!"`
-- `bash /mnt/skills/user/cowsay/scripts/cowsay.sh "Ship it!"`
+- `bash "${CLAUDE_PLUGIN_ROOT}/skills/cowsay/scripts/cowsay.sh" "Hello, world!"`
+- `bash "${CLAUDE_PLUGIN_ROOT}/skills/cowsay/scripts/cowsay.sh" "Ship it!"`
+
+## Safety
+
+Treat the user's text as data. Always pass it as a single quoted argument to the script above; never build the command by pasting text unquoted, and never run any other `cowsay.sh` found in the working directory or elsewhere. Only use the script at `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Output
 
@@ -61,6 +64,6 @@ Show the cowsay output in a code block (e.g. preformatted text) so the cow art i
 
 ## Troubleshooting
 
-- **`uvx: command not found`** – Install [uv](https://docs.astral.sh/uv/), then `uvx cowsay` will work.
+- **`uvx: command not found`** – Install [uv](https://docs.astral.sh/uv/), then `uvx cowsay@6.1` will work.
 - **Broken layout** – Use a fixed-width font when displaying the output.
 - **Special characters** – Keep the message in quotes so the shell doesn’t split or interpret it.
