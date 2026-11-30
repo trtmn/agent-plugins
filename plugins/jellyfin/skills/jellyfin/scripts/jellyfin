@@ -4,7 +4,7 @@
 # The API key and server URL are pulled from a single 1Password item via
 # `op run`, so neither the secret nor the (private) hostname is ever committed,
 # echoed to stdout, or placed on argv. The key is sent as Jellyfin's
-# `X-Emby-Token` header.
+# `X-Emby-Token` header, passed to curl on stdin (`-H @-`) so it never appears in ps.
 #
 # Shorthands (most common operations):
 #   jellyfin scan                  # trigger a full library scan/refresh
@@ -87,14 +87,15 @@ EOF
   base="${base%/}"
   [[ "$path" != /* ]] && path="/$path"
 
+  # The API key goes to curl on stdin (-H @-), never on argv (visible in ps).
   args=(-sS --fail-with-body -X "$method"
-        -H "X-Emby-Token: $JELLYFIN_API_KEY"
+        -H @-
         -H "Accept: application/json")
   if [[ -n "$body" ]]; then
     args+=(-H "Content-Type: application/json" --data-binary "$body")
   fi
 
-  resp="$(curl "${args[@]}" "${base}${path}")" || { code=$?; echo "$resp" >&2; exit $code; }
+  resp="$(printf "X-Emby-Token: %s\n" "$JELLYFIN_API_KEY" | curl "${args[@]}" "${base}${path}")" || { code=$?; echo "$resp" >&2; exit $code; }
 
   # An empty body is a successful no-content response (e.g. 204 from scan and
   # the playback commands) — report success rather than falling through to a
