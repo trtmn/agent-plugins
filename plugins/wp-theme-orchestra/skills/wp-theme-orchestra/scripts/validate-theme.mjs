@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { validateMarkup } from './lib/markup.mjs';
 import { themeJsonIssues, hardcodedColors, missingPresets } from './lib/theme.mjs';
 import { unescapedOutput } from './lib/escaping.mjs';
+import { disallowedPhp, unsafeJsonStrings } from './lib/patternphp.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORE_BLOCKS = new Set(JSON.parse(readFileSync(join(HERE, 'lib', 'core-blocks.json'), 'utf8')).blocks);
@@ -163,6 +164,21 @@ function main() {
 		}
 	}
 
+	// --- unsafe strings in theme.json and style variations -------------------
+	// WordPress prints these values inside an inline <style>, so a "<" in any
+	// string (or key) can close it and inject script. No legitimate preset needs one.
+	for (const file of ['theme.json', ...walk(themePath, 'styles', '.json')]) {
+		const full = join(themePath, file);
+		if (!existsSync(full)) continue;
+		try {
+			for (const where of unsafeJsonStrings(JSON.parse(readFileSync(full, 'utf8')))) {
+				add('unsafe-string', file, `Value at ${where} contains "<" or ">" and could break out of WordPress's inline style.`);
+			}
+		} catch {
+			// Parse failures are reported by the theme.json structure check.
+		}
+	}
+
 	// --- registered blocks --------------------------------------------------
 	const registered = new Set([...CORE_BLOCKS].map((name) => `core/${name}`));
 	const blockJsonFiles = walk(themePath, 'blocks', 'block.json', { exact: true });
@@ -260,6 +276,10 @@ function main() {
 		// line number, and let PHP hide real markup: a close delimiter inside a
 		// PHP comment counted, while block-like text inside a PHP string became a
 		// phantom block. Blanking preserves line numbers and leaves only markup.
+		for (const issue of disallowedPhp(source)) {
+			add('pattern-php', file, issue.message, issue.line);
+		}
+
 		const markup = source.replace(/<\?(?:php|=)?[\s\S]*?\?>/g, (span) => span.replace(/[^\n]/g, ' '));
 
 		for (const issue of validateMarkup(markup, { registered, allowPhp: true }).issues) {

@@ -5,6 +5,8 @@
 // properties. The HAR body can: the browser fetched it, so it is in the capture
 // regardless of what the page's CSSOM will admit to.
 
+import { isSafeCssValue, safeFamilyName } from './untrusted.mjs';
+
 /** Stylesheet responses in a HAR, with their bodies decoded. */
 export function stylesheetsFromHar(doc) {
 	const entries = doc && doc.log && Array.isArray(doc.log.entries) ? doc.log.entries : [];
@@ -82,11 +84,13 @@ export function fontFacesFromCss(css) {
 	let match;
 	while ((match = pattern.exec(String(css || ''))) !== null) {
 		const body = match[1];
-		const family = readDeclaration(body, 'font-family');
+		// Family names are re-emitted into theme.json: anything that is not a
+		// plain name is dropped rather than carried forward.
+		const family = safeFamilyName(readDeclaration(body, 'font-family'));
 		if (!family) continue;
 
 		faces.push({
-			family: family.replace(/['"]/g, '').trim(),
+			family,
 			src: readDeclaration(body, 'src'),
 			weight: readDeclaration(body, 'font-weight') || '400',
 			style: readDeclaration(body, 'font-style') || 'normal',
@@ -119,7 +123,7 @@ export function rootCustomPropsFromCss(css) {
 			if (index === -1) continue;
 			const name = declaration.slice(0, index).trim();
 			const value = declaration.slice(index + 1).trim();
-			if (name.startsWith('--') && value) props[name] = value;
+			if (/^--[A-Za-z0-9_-]+$/.test(name) && isSafeCssValue(value)) props[name] = value;
 		}
 	}
 

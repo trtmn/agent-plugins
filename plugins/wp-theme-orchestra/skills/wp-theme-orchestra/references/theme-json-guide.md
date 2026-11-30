@@ -194,9 +194,11 @@ Block-level and section style partials live deeper (`styles/blocks/*.json`, `sty
 `ajv-cli` cannot fetch a remote schema — `-s https://…` fails with "Cannot find schema". Download it first:
 
 ```bash
-curl -sSL https://schemas.wp.org/trunk/theme.json -o /tmp/wp-theme-schema.json
-npx --yes ajv-cli@5 validate --strict=false \
-  -s /tmp/wp-theme-schema.json -d theme.json
+mkdir -p .orchestra && SCHEMA_DIR="$(mktemp -d .orchestra/schema.XXXXXX)"
+curl -sSL https://schemas.wp.org/trunk/theme.json -o "$SCHEMA_DIR/wp-theme-schema.json"
+npx --yes ajv-cli@5.0.0 validate --strict=false \
+  -s "$SCHEMA_DIR/wp-theme-schema.json" -d theme.json
+rm -rf "$SCHEMA_DIR"
 ```
 
 The schema is **JSON Schema draft-07**, not 2020-12 — do not pass `--spec=draft2020`.

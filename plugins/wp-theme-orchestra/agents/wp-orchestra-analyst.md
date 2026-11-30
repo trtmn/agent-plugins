@@ -40,7 +40,9 @@ The generated files are a starting point, not the deliverable. **Open the screen
 - Where the page's one bold move is. Every reference has one; if you cannot name it, you have not looked hard enough.
 - What the rhythm between sections is: tight, or generous.
 
-Then **rewrite both** `section-map.md` and `component-inventory.md`. The generated inventory lists what elements exist; yours says what each component is, which variants it has, and which WordPress construct realises it. Leaving the generated version in place is a failure of this role, not a time saving.
+Then **annotate both** `section-map.md` and `component-inventory.md` — append your own sections beneath the generated ones; do not retype or replace the generated text. The generated inventory lists what elements exist; yours says what each component is, which variants it has, and which WordPress construct realises it. Leaving the generated version un-annotated is a failure of this role, not a time saving.
+
+The generated text has already been escaped (`markdownSafe` / `codeSpanSafe`) and carries the untrusted-data banner. Re-typing it by hand loses that escaping, so keep the banner and the generated lines byte-for-byte. Your annotations are your own words; if you quote a captured string in them, escape `` ` ``, `<`, `>`, `[`, `]` and `\` and keep it on one line.
 
 ### Cross-check the numbers against the page
 

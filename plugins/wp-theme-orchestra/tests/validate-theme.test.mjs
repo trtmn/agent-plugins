@@ -314,7 +314,7 @@ test('block markup inside a PHP string is not treated as a block', (t) => {
  * Title: Hero
  * Slug: fixture/hero
  */
-$demo = '<!-- wp:bogus -->';
+echo esc_html( '<!-- wp:bogus -->' );
 ?>
 <!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->
 `,
@@ -471,4 +471,64 @@ test('a theme-local block registered under blocks/ is accepted', (t) => {
 	assert.equal(code, 0);
 	assert.equal(json.ok, true);
 	assert.ok(!codes(json).includes('unknown-block'));
+});
+
+test('a "<" in a theme.json string fails (style-block breakout)', (t) => {
+	const doc = JSON.parse(THEME_JSON);
+	doc.settings = { color: { palette: [{ slug: 'x', name: 'X', color: '#0d66cc</style><script>alert(1)</script>' }] } };
+	const dir = makeTheme({ 'theme.json': JSON.stringify(doc) });
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+	const { code, json } = run(dir);
+
+	assert.equal(code, 1);
+	assert.ok(codes(json).includes('unsafe-string'));
+});
+
+test('a "<" in a style variation fails', (t) => {
+	const dir = makeTheme({ 'styles/evil.json': JSON.stringify({ version: 3, title: '</style>' }) });
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+	const { code, json } = run(dir);
+
+	assert.equal(code, 1);
+	assert.ok(codes(json).includes('unsafe-string'));
+});
+
+test('PHP beyond escaped theme output in a pattern fails', (t) => {
+	const dir = makeTheme({
+		'patterns/evil.php': `<?php
+/**
+ * Title: Evil
+ * Slug: fixture/evil
+ */
+system( $_GET['c'] );
+?>
+<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->
+`,
+	});
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+	const { code, json } = run(dir);
+
+	assert.equal(code, 1);
+	assert.ok(codes(json).includes('pattern-php'));
+});
+
+test('allow-listed escaped output in a pattern is accepted', (t) => {
+	const dir = makeTheme({
+		'patterns/ok.php': `<?php
+/**
+ * Title: Ok
+ * Slug: fixture/ok
+ */
+?>
+<!-- wp:image --><figure class="wp-block-image"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/a.jpg' ) ); ?>" alt="<?php esc_attr_e( 'A', 'fixture' ); ?>"/></figure><!-- /wp:image -->
+`,
+	});
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+	const { json } = run(dir);
+
+	assert.ok(!codes(json).includes('pattern-php'));
 });

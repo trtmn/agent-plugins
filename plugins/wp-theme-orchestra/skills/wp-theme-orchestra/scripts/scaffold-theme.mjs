@@ -110,6 +110,13 @@ function main() {
 	if (!args.slug) fail(2, 'usage: scaffold-theme.mjs --slug <slug> [--name "..."] [--out <dir>] [--parent <slug>] [--force]');
 	if (!SLUG_PATTERN.test(args.slug)) fail(2, `invalid slug: ${args.slug} — use lowercase letters, digits and hyphens`);
 
+	if (args.textDomain && !SLUG_PATTERN.test(args.textDomain)) {
+		fail(2, `invalid text domain: ${args.textDomain} — use lowercase letters, digits and hyphens`);
+	}
+	if (args.parent && !SLUG_PATTERN.test(args.parent)) {
+		fail(2, `invalid parent slug: ${args.parent} — use lowercase letters, digits and hyphens`);
+	}
+
 	const textDomain = args.textDomain || args.slug;
 	const name = args.name || themeName(args.slug);
 	const themePath = resolve(args.out, args.slug);

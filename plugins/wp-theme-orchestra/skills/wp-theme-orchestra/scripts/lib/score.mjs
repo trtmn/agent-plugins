@@ -3,6 +3,7 @@
 // Pure: takes census data in, returns the score object out. The browser work
 // that produces the census lives in extract-tokens.mjs.
 
+import { isSafeCssValue, safeFamilyName, sanitizeCustomProps } from './untrusted.mjs';
 import { contrastRatio, wcagLevel } from './color.mjs';
 import { classifyColors, typeScale, spacingScale, radiusScale, shadows, layoutInfo } from './classify.mjs';
 
@@ -18,7 +19,9 @@ export function buildScore(census, { url, viewports } = {}) {
 	const spacing = spacingScale(elements);
 	const radius = radiusScale(elements);
 	const shadow = shadows(elements);
-	const customProperties = (census && census.customProps) || {};
+	// Custom properties flow into theme.json, which WordPress prints in an
+	// inline <style>: unsafe values are dropped here and reported as rejected.
+	const { kept: customProperties, rejected: rejectedProps } = sanitizeCustomProps(census && census.customProps);
 	const layout = withDeclaredLayout(
 		layoutInfo((census && census.containers) || [], (census && census.mediaQueries) || []),
 		customProperties
@@ -26,6 +29,12 @@ export function buildScore(census, { url, viewports } = {}) {
 	const families = fontFamilies((census && census.fontFaces) || [], elements);
 
 	const warnings = [];
+	if (rejectedProps.length > 0) {
+		warnings.push(
+			`${rejectedProps.length} custom propert${rejectedProps.length === 1 ? 'y was' : 'ies were'} rejected as unsafe ` +
+				`(markup or fetch syntax in the value): ${rejectedProps.slice(0, 10).join(', ')}.`
+		);
+	}
 	if (census && census.stylesheetErrors > 0) {
 		warnings.push(
 			`${census.stylesheetErrors} stylesheet(s) were cross-origin and could not be read from CSSOM; ` +
@@ -49,12 +58,12 @@ export function buildScore(census, { url, viewports } = {}) {
 		typography: { families, scale: type.scale, ratio: type.ratio },
 		spacing: withDeclaredSpacingBase(spacing, customProperties),
 		radius,
-		shadow: Object.fromEntries(shadow.map((entry) => [entry.slug, { value: entry.value, usage: entry.usage }])),
+		shadow: Object.fromEntries(shadow.filter((entry) => isSafeCssValue(entry.value)).map((entry) => [entry.slug, { value: entry.value, usage: entry.usage }])),
 		layout,
 		// The page's own custom properties are the highest-fidelity signal in
 		// the whole capture: they are the names the designer chose, not values
 		// we inferred. Foundations should prefer them when naming presets.
-		customProperties: (census && census.customProps) || {},
+		customProperties,
 		a11y: { contrastPairs: contrastPairs(colours) },
 	};
 }
@@ -158,7 +167,7 @@ function fontFamilies(fontFaces, elements) {
 	const source = inUse.length > 0 ? inUse : fontFaces;
 
 	for (const face of source) {
-		const family = String(face.family || '').split(',')[0].replace(/['"]/g, '').trim();
+		const family = safeFamilyName(String(face.family || '').split(',')[0]);
 		if (!family) continue;
 		if (!byFamily.has(family)) byFamily.set(family, { family, weights: new Set(), styles: new Set() });
 		byFamily.get(family).weights.add(String(face.weight || '400'));

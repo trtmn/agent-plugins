@@ -250,3 +250,26 @@ test('buildScore carries the layout widths through', () => {
 	assert.equal(score.layout.contentSize, 720);
 	assert.deepEqual(score.layout.breakpoints, [768]);
 });
+
+test('unsafe custom properties and font families are dropped, not carried into the score', () => {
+	const score = buildScore(
+		census({
+			customProps: {
+				'--brand': '#0d66cc</style><script>alert(1)</script>',
+				'--bg': 'url(javascript:alert(1))',
+				'--ok': '#0d66cc',
+				'--bad name': '1px',
+			},
+			fontFaces: [
+				{ family: 'Evil</style><script>', weight: '400', style: 'normal' },
+				{ family: "'Inter'", weight: '400', style: 'normal' },
+			],
+		}),
+		{ url: 'https://example.com/' }
+	);
+
+	assert.deepEqual(score.customProperties, { '--ok': '#0d66cc' });
+	assert.ok(score.meta.warnings.some((w) => /rejected as unsafe/.test(w)));
+	assert.ok(!JSON.stringify(score.customProperties).includes('<'));
+	assert.ok(score.typography.families.every((f) => !f.stack[0].includes('<')));
+});
