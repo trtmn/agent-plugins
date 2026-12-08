@@ -1,0 +1,5 @@
+{
+  "name": "context-window",
+  "version": "1.0.0",
+  "description": "Set or fix the context window Claude Code assumes for a model, including gateway, proxy, Ollama, LM Studio, and custom ANTHROPIC_BASE_URL model ids (CLAUDE_CODE_MAX_CONTEXT_TOKENS). Use this whenever the context window looks wrong — the status line or /context claims 1M tokens for a 128k model, auto-compact fires far too early or too late, Claude Code warns that it doesn't recognize a model, or the user asks to adjust, override, declare, or correct a model's context size, context length, token window, token limit, or auto-compact threshold. Trigger even when the user doesn't name the env var, e.g. \"the model only has 128k\", \"it thinks the window is a million\", \"compaction triggers at the wrong point\", \"make Claude Code use the real context size for this model\", or \"configure the window for this Ollama/gateway model\"."
+}
