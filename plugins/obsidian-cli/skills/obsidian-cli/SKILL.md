@@ -9,11 +9,24 @@ description: >
   their notes, or wants to find/read/create/modify notes programmatically.
 allowed-tools:
   - Bash(obsidian *)
+  - Bash(bash *ensure-running.sh*)
 ---
 
 # Obsidian CLI Skill
 
-The user has the `obsidian` CLI installed, which communicates with a running Obsidian instance over a local REST API. Use it to search, read, create, modify, and analyze notes without touching files directly on disk.
+The user has the `obsidian` CLI installed (bundled inside Obsidian.app, on `PATH` via the Homebrew cask), which communicates with a running Obsidian instance over a local REST API. Use it to search, read, create, modify, and analyze notes without touching files directly on disk.
+
+## Before your first command: make sure Obsidian is running
+
+The CLI only works while Obsidian is open — if it isn't, every command fails with a connection error instead of starting the app for you. At the start of a session (or the first time an `obsidian` command fails), run:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/skills/obsidian-cli/scripts/ensure-running.sh" [vault-name]
+```
+
+It's a cheap no-op (`{"ok":true,"already_running":true}`) if Obsidian is already open. Otherwise it launches Obsidian and polls until the CLI actually responds (up to 30s — a large vault can take a moment to finish loading) before returning `{"ok":true,...}`. Pass a vault name as the one argument if you need to target a specific vault and multiple are configured. macOS only — see the script's own error message if `obsidian` isn't installed at all.
+
+If it returns `{"ok":false,...}`, surface the `message` field to the user rather than retrying blindly — it distinguishes "CLI not installed," "Obsidian.app not found," and "launched but still not responding" (usually the Local REST API with MCP plugin needs enabling in Obsidian's Community plugins settings).
 
 ## When to Use CLI vs Direct File Access
 
@@ -384,7 +397,7 @@ obsidian command id=graph:open
 
 | Problem | Solution |
 |---------|----------|
-| "Obsidian is not running" or connection refused | Obsidian desktop app must be open. Start it first. |
+| "Obsidian is not running" or connection refused | Run `scripts/ensure-running.sh` (see above) — it launches Obsidian and waits until the CLI responds. This shouldn't come up if you ran it at session start. |
 | "No active file" error | Some commands default to the active file. Specify `file=` or `path=` explicitly. |
 | "File not found" | Check the name with `obsidian search query="partial name"` or `obsidian files`. Use `path=` for exact match. |
 | Spaces in file/folder names | Always quote: `file="My Note"`, `path="My Folder/note.md"` |

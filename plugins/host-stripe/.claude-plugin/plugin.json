@@ -1,0 +1,13 @@
+{
+  "name": "host-stripe",
+  "version": "0.1.0",
+  "description": "Shows a stripe above the prompt with this machine's hostname, colored by a hash of the hostname so every machine keeps its own color",
+  "userConfig": {
+    "overrides": {
+      "type": "string",
+      "title": "Color overrides",
+      "description": "Fixed colors for specific hosts: comma-separated host=#bg or host=#bg:#fg (fg defaults to black), e.g. machine-a=#ff6060",
+      "default": ""
+    }
+  }
+}
